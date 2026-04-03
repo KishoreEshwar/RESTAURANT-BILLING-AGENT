@@ -1,0 +1,1113 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Restaurant Billing</title>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f0e0d;
+      --surface: #1a1917;
+      --surface2: #222120;
+      --border: rgba(255,255,255,0.09);
+      --text: #f0ede8;
+      --muted: #7d7a74;
+      --accent: #e8a44a;
+      --accent2: #c8623a;
+      --red: #d95f52;
+      --green: #5fa86b;
+      --radius: 16px;
+      --shadow: 0 4px 32px rgba(0,0,0,0.5);
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      font-size: 15px;
+    }
+
+    /* ─── TOPBAR ─── */
+    .topbar {
+      position: sticky; top: 0; z-index: 100;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 28px;
+      height: 60px;
+      background: rgba(15,14,13,0.85);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar__brand {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: 1.1rem;
+      color: var(--accent);
+      letter-spacing: -0.3px;
+    }
+    .topbar__nav { display: flex; gap: 4px; }
+    .navlink {
+      padding: 7px 14px;
+      border-radius: 10px;
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.85rem;
+      font-weight: 500;
+      transition: all 0.18s;
+    }
+    .navlink:hover, .navlink.active {
+      background: var(--surface2);
+      color: var(--text);
+    }
+
+    /* ─── PAGES ─── */
+    .page { display: none; }
+    .page.active { display: block; }
+
+    /* ─── CONTAINER ─── */
+    .container { max-width: 1100px; margin: 0 auto; padding: 32px 20px; }
+
+    /* ─── CARD ─── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px;
+      margin-bottom: 20px;
+    }
+
+    /* ─── TYPOGRAPHY ─── */
+    .title {
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 1.6rem;
+      margin-bottom: 8px;
+    }
+    .subtitle {
+      font-family: 'Syne', sans-serif;
+      font-weight: 600;
+      font-size: 1.15rem;
+      margin-bottom: 4px;
+    }
+    .muted { color: var(--muted); font-size: 0.88rem; line-height: 1.5; }
+
+    /* ─── BUTTONS ─── */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      padding: 10px 20px;
+      border-radius: 12px;
+      border: none; cursor: pointer;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.88rem; font-weight: 500;
+      transition: all 0.18s;
+      text-decoration: none;
+    }
+    .btn:disabled { opacity: 0.4; cursor: default; }
+    .btn-primary { background: var(--accent); color: #1a1208; }
+    .btn-primary:hover:not(:disabled) { background: #f0b85a; transform: translateY(-1px); }
+    .btn-secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+    .btn-secondary:hover { background: #2a2927; }
+    .btn-ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+    .btn-ghost:hover { color: var(--text); border-color: rgba(255,255,255,0.2); }
+    .btn-danger { background: rgba(217,95,82,0.15); color: var(--red); border: 1px solid rgba(217,95,82,0.25); }
+    .btn-danger:hover { background: rgba(217,95,82,0.25); }
+
+    /* ─── LAYOUT HELPERS ─── */
+    .row { display: flex; align-items: center; }
+    .gap { gap: 10px; }
+    .wrap { flex-wrap: wrap; }
+    .align-center { align-items: center; }
+    .divider { height: 1px; background: var(--border); margin: 20px 0; }
+    .section-head { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 20px; gap: 12px; }
+
+    /* ─── HOME PAGE ─── */
+    #page-home .hero {
+      background: linear-gradient(135deg, #1e1c1a 0%, #2a1f10 100%);
+      border: 1px solid rgba(232,164,74,0.2);
+      border-radius: var(--radius);
+      padding: 48px 40px;
+      margin-bottom: 20px;
+      position: relative;
+      overflow: hidden;
+    }
+    #page-home .hero::before {
+      content: '';
+      position: absolute; top: -60px; right: -60px;
+      width: 200px; height: 200px;
+      background: radial-gradient(circle, rgba(232,164,74,0.15) 0%, transparent 70%);
+      pointer-events: none;
+    }
+    #page-home .hero .title { font-size: 2.2rem; margin-bottom: 12px; }
+
+    /* ─── MENU GRID ─── */
+    .menu-layout {
+      display: grid;
+      grid-template-columns: 1fr 340px;
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 768px) {
+      .menu-layout { grid-template-columns: 1fr; }
+      .sidebar { position: static !important; }
+    }
+    .sidebar { position: sticky; top: 76px; }
+
+    .menu-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+      gap: 12px;
+    }
+
+    .menu-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: all 0.18s;
+      user-select: none;
+    }
+    .menu-item:hover { border-color: rgba(232,164,74,0.4); transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,0.4); }
+    .menu-item:active { transform: translateY(0); }
+    .menu-item.in-cart { border-color: rgba(232,164,74,0.6); background: rgba(232,164,74,0.06); }
+
+    .menu-item__img {
+      width: 100%; aspect-ratio: 1;
+      object-fit: cover;
+      background: var(--surface2);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 2.4rem;
+    }
+    .menu-item__img img { width: 100%; height: 100%; object-fit: cover; }
+    .menu-item__body { padding: 10px 12px; }
+    .menu-item__name { font-weight: 500; font-size: 0.9rem; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .menu-item__price { color: var(--accent); font-size: 0.82rem; font-weight: 600; }
+
+    /* ─── CART ─── */
+    .sidebar__block { margin-bottom: 20px; }
+    .cart-items { display: flex; flex-direction: column; gap: 8px; max-height: 300px; overflow-y: auto; margin: 12px 0; }
+    .cart-item {
+      display: flex; align-items: center; gap: 10px;
+      background: var(--surface2);
+      border-radius: 10px;
+      padding: 8px 12px;
+    }
+    .cart-item__name { flex: 1; font-size: 0.88rem; font-weight: 500; }
+    .cart-item__qty { display: flex; align-items: center; gap: 6px; }
+    .qty-btn {
+      width: 26px; height: 26px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      font-size: 1rem; line-height: 1;
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.15s;
+    }
+    .qty-btn:hover { background: var(--accent); color: #1a1208; border-color: var(--accent); }
+    .cart-item__amount { font-size: 0.85rem; color: var(--accent); font-weight: 600; min-width: 48px; text-align: right; }
+
+    .totals { margin: 8px 0 16px; }
+    .totals__row { display: flex; justify-content: space-between; align-items: center; padding: 4px 0; }
+    .totals__row--strong { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1.15rem; padding-top: 8px; border-top: 1px solid var(--border); margin-top: 4px; }
+    .money { font-weight: 600; }
+    .money::before { content: '₹'; font-size: 0.75em; opacity: 0.7; margin-right: 1px; }
+
+    /* ─── QR ─── */
+    .qr-wrap { margin: 14px 0; display: flex; justify-content: center; }
+    .qr-wrap canvas { border-radius: 10px; border: 3px solid var(--surface2); }
+
+    /* ─── MANAGE MENU ─── */
+    .manage-layout {
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 900px) { .manage-layout { grid-template-columns: 1fr; } }
+
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    .field--full { grid-column: 1 / -1; }
+    .field span { font-size: 0.82rem; color: var(--muted); font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; }
+    .field input[type=text], .field input[type=number], .field select {
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.04);
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.92rem;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    .field input:focus, .field select:focus { border-color: rgba(232,164,74,0.5); }
+    .field input[type=file] {
+      padding: 8px;
+      border-radius: 10px;
+      border: 1px dashed var(--border);
+      background: rgba(255,255,255,0.02);
+      color: var(--muted);
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+
+    .img-preview {
+      width: 100%; aspect-ratio: 2;
+      border-radius: 12px;
+      border: 1px dashed var(--border);
+      overflow: hidden;
+      display: flex; align-items: center; justify-content: center;
+      background: var(--surface2);
+      margin-top: 4px;
+    }
+    .img-preview__empty { color: var(--muted); font-size: 0.85rem; }
+    .img-preview img { width: 100%; height: 100%; object-fit: cover; }
+
+    .menu-admin-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+      gap: 10px;
+    }
+    .admin-item {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: all 0.18s;
+      position: relative;
+    }
+    .admin-item:hover { border-color: rgba(232,164,74,0.4); }
+    .admin-item__img {
+      width: 100%; aspect-ratio: 1;
+      background: #2a2927;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 2rem;
+    }
+    .admin-item__img img { width: 100%; height: 100%; object-fit: cover; }
+    .admin-item__body { padding: 8px 10px; }
+    .admin-item__name { font-size: 0.85rem; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .admin-item__price { font-size: 0.78rem; color: var(--accent); }
+    .admin-item__del {
+      position: absolute; top: 6px; right: 6px;
+      width: 22px; height: 22px;
+      border-radius: 6px;
+      background: rgba(217,95,82,0.85);
+      color: #fff;
+      border: none; cursor: pointer;
+      font-size: 0.75rem;
+      display: flex; align-items: center; justify-content: center;
+      opacity: 0; transition: opacity 0.15s;
+    }
+    .admin-item:hover .admin-item__del { opacity: 1; }
+
+    /* ─── REPORTS ─── */
+    .table-wrap { overflow-x: auto; }
+    .table { width: 100%; border-collapse: collapse; }
+    .table th {
+      text-align: left;
+      padding: 10px 14px;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+    }
+    .table td { padding: 12px 14px; border-bottom: 1px solid var(--border); font-size: 0.9rem; }
+    .table tr:last-child td { border-bottom: none; }
+    .table tr:hover td { background: rgba(255,255,255,0.02); }
+    .table .right { text-align: right; }
+    .table th.right { text-align: right; }
+
+    /* ─── RECEIPT (print) ─── */
+    .receipt-wrap { display: none; }
+    @media print {
+      body > * { display: none !important; }
+      .receipt-wrap { display: block !important; }
+      .receipt { max-width: 320px; margin: 0 auto; font-family: monospace; font-size: 13px; }
+      .receipt__head { text-align: center; margin-bottom: 12px; }
+      .receipt__brand { font-size: 18px; font-weight: bold; }
+      .receipt__row--head, .receipt__line { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; font-weight: bold; border-bottom: 1px dashed #000; padding-bottom: 4px; margin-bottom: 4px; }
+      .receipt__row { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; padding: 2px 0; }
+      .receipt__line { display: flex; justify-content: space-between; }
+      .receipt__line--strong { font-weight: bold; border-top: 1px dashed #000; padding-top: 4px; }
+      .receipt__footer { text-align: center; margin-top: 10px; }
+      .right { text-align: right; }
+    }
+
+    /* ─── TOAST ─── */
+    #toast {
+      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(80px);
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 20px;
+      border-radius: 40px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1);
+      z-index: 9999;
+      white-space: nowrap;
+    }
+    #toast.show { transform: translateX(-50%) translateY(0); }
+
+    /* ─── EMOJI FALLBACK ─── */
+    .emoji { font-size: 2.4rem; }
+
+    /* scrollbar */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--surface2); border-radius: 4px; }
+
+    /* ─── FOOD EMOJI ANIMATIONS ─── */
+    @keyframes float {
+      0%, 100% { transform: translateY(0px) rotate(-2deg); }
+      50%       { transform: translateY(-8px) rotate(2deg); }
+    }
+    @keyframes wobble {
+      0%, 100% { transform: rotate(-4deg) scale(1); }
+      50%       { transform: rotate(4deg) scale(1.08); }
+    }
+    @keyframes pulse-glow {
+      0%, 100% { filter: drop-shadow(0 0 0px rgba(232,164,74,0)); transform: scale(1); }
+      50%       { filter: drop-shadow(0 4px 12px rgba(232,164,74,0.5)); transform: scale(1.1); }
+    }
+    @keyframes spin-slow {
+      0%   { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    @keyframes bounce-in {
+      0%   { transform: scale(0.7); opacity: 0; }
+      70%  { transform: scale(1.15); }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .food-emoji {
+      font-size: 2.8rem;
+      display: flex; align-items: center; justify-content: center;
+      width: 100%; height: 100%;
+      animation: float 3s ease-in-out infinite;
+      cursor: pointer;
+      transition: animation 0.2s;
+    }
+    .food-emoji.anim-wobble  { animation: wobble 2.5s ease-in-out infinite; }
+    .food-emoji.anim-pulse   { animation: pulse-glow 2.8s ease-in-out infinite; }
+    .food-emoji.anim-spin    { animation: spin-slow 6s linear infinite; }
+    .food-emoji.anim-float   { animation: float 3s ease-in-out infinite; }
+    .menu-item:hover .food-emoji { animation: bounce-in 0.35s cubic-bezier(0.34,1.56,0.64,1) forwards; }
+
+    /* ─── STATIC QR BOX ─── */
+    .static-qr-wrap {
+      display: flex; flex-direction: column; align-items: center; gap: 10px;
+      margin: 14px 0;
+    }
+    .static-qr-img {
+      width: 180px; height: 180px;
+      border-radius: 12px;
+      border: 3px solid var(--surface2);
+      background: #fff;
+      display: flex; align-items: center; justify-content: center;
+      overflow: hidden;
+      position: relative;
+    }
+    .static-qr-img svg { width: 160px; height: 160px; }
+    .qr-amount-badge {
+      background: var(--accent);
+      color: #1a1208;
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 1rem;
+      padding: 6px 18px;
+      border-radius: 20px;
+      letter-spacing: 0.5px;
+    }
+    .qr-upi-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<header class="topbar">
+  <div class="topbar__brand" id="topbarBrand">🍽 Restaurant Billing</div>
+  <nav class="topbar__nav">
+    <a class="navlink" href="#" data-page="home">Home</a>
+    <a class="navlink" href="#" data-page="menu">Menu & Billing</a>
+    <a class="navlink" href="#" data-page="manage">Manage Menu</a>
+    <a class="navlink" href="#" data-page="reports">Monthly Report</a>
+  </nav>
+</header>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<!-- ══════════════ PAGE: HOME ══════════════ -->
+<div id="page-home" class="page">
+  <div class="container">
+    <div class="hero card">
+      <h1 class="title">Welcome 👋</h1>
+      <p class="muted" style="margin-bottom:24px">Tap items to add to cart, generate a bill, pay via UPI QR, and print the receipt.</p>
+      <div class="row gap">
+        <button class="btn btn-primary" data-page="menu">Start Billing</button>
+        <button class="btn btn-secondary" data-page="manage">Manage Menu</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2 class="subtitle">Default Menu Items</h2>
+      <p class="muted">Idly · Puttu · Poori · Coffee · Dosai · Vada</p>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ PAGE: MENU & BILLING ══════════════ -->
+<div id="page-menu" class="page">
+  <div class="container menu-layout">
+    <section>
+      <div class="section-head">
+        <div>
+          <h1 class="title">Menu</h1>
+          <div class="muted">Tap any item to add to cart</div>
+        </div>
+        <button class="btn btn-ghost" data-page="manage">Edit Menu</button>
+      </div>
+      <div id="menuGrid" class="menu-grid"></div>
+    </section>
+
+    <aside class="sidebar">
+      <div class="card sidebar__block">
+        <h2 class="subtitle">🛒 Cart</h2>
+        <div id="cartMeta" class="muted"></div>
+        <div id="cartItems" class="cart-items"></div>
+        <div class="divider"></div>
+        <div class="totals">
+          <div class="totals__row"><span class="muted">Subtotal</span><span id="cartSubtotal" class="money">0</span></div>
+          <div class="totals__row totals__row--strong"><span>Total</span><span id="cartTotal" class="money">0</span></div>
+        </div>
+        <div class="row gap" style="flex-wrap:wrap">
+          <button id="clearCartBtn" class="btn btn-ghost" type="button">Clear cart</button>
+          <button id="printBillBtn" class="btn btn-secondary" type="button">🖨 Print Bill</button>
+        </div>
+      </div>
+
+      <div class="card sidebar__block">
+        <h2 class="subtitle">💳 Pay via UPI</h2>
+        <div class="muted" id="qrHint">Scan the QR code below to pay.</div>
+        <div class="static-qr-wrap">
+          <div class="static-qr-img">
+            <!-- Static UPI QR — replace src with your own QR image if needed -->
+            <svg viewBox="0 0 160 160" xmlns="http://www.w3.org/2000/svg" style="background:#fff">
+              <!-- Finder pattern TL -->
+              <rect x="10" y="10" width="42" height="42" rx="4" fill="#111"/>
+              <rect x="17" y="17" width="28" height="28" rx="2" fill="#fff"/>
+              <rect x="24" y="24" width="14" height="14" rx="1" fill="#111"/>
+              <!-- Finder pattern TR -->
+              <rect x="108" y="10" width="42" height="42" rx="4" fill="#111"/>
+              <rect x="115" y="17" width="28" height="28" rx="2" fill="#fff"/>
+              <rect x="122" y="24" width="14" height="14" rx="1" fill="#111"/>
+              <!-- Finder pattern BL -->
+              <rect x="10" y="108" width="42" height="42" rx="4" fill="#111"/>
+              <rect x="17" y="115" width="28" height="28" rx="2" fill="#fff"/>
+              <rect x="24" y="122" width="14" height="14" rx="1" fill="#111"/>
+              <!-- Data dots (decorative pattern) -->
+              <g fill="#111">
+                <rect x="58" y="10" width="7" height="7" rx="1"/><rect x="68" y="10" width="7" height="7" rx="1"/>
+                <rect x="78" y="10" width="7" height="7" rx="1"/><rect x="88" y="10" width="7" height="7" rx="1"/>
+                <rect x="98" y="10" width="7" height="7" rx="1"/>
+                <rect x="58" y="20" width="7" height="7" rx="1"/><rect x="78" y="20" width="7" height="7" rx="1"/>
+                <rect x="98" y="20" width="7" height="7" rx="1"/>
+                <rect x="58" y="30" width="7" height="7" rx="1"/><rect x="68" y="30" width="7" height="7" rx="1"/>
+                <rect x="88" y="30" width="7" height="7" rx="1"/>
+                <rect x="58" y="40" width="7" height="7" rx="1"/><rect x="78" y="40" width="7" height="7" rx="1"/>
+                <rect x="88" y="40" width="7" height="7" rx="1"/>
+                <rect x="68" y="50" width="7" height="7" rx="1"/><rect x="78" y="50" width="7" height="7" rx="1"/>
+                <rect x="98" y="50" width="7" height="7" rx="1"/>
+                <rect x="10" y="58" width="7" height="7" rx="1"/><rect x="20" y="58" width="7" height="7" rx="1"/>
+                <rect x="40" y="58" width="7" height="7" rx="1"/><rect x="58" y="58" width="7" height="7" rx="1"/>
+                <rect x="78" y="58" width="7" height="7" rx="1"/><rect x="98" y="58" width="7" height="7" rx="1"/>
+                <rect x="108" y="58" width="7" height="7" rx="1"/><rect x="128" y="58" width="7" height="7" rx="1"/>
+                <rect x="143" y="58" width="7" height="7" rx="1"/>
+                <rect x="10" y="68" width="7" height="7" rx="1"/><rect x="30" y="68" width="7" height="7" rx="1"/>
+                <rect x="50" y="68" width="7" height="7" rx="1"/><rect x="68" y="68" width="7" height="7" rx="1"/>
+                <rect x="88" y="68" width="7" height="7" rx="1"/><rect x="108" y="68" width="7" height="7" rx="1"/>
+                <rect x="118" y="68" width="7" height="7" rx="1"/><rect x="138" y="68" width="7" height="7" rx="1"/>
+                <rect x="10" y="78" width="7" height="7" rx="1"/><rect x="20" y="78" width="7" height="7" rx="1"/>
+                <rect x="40" y="78" width="7" height="7" rx="1"/><rect x="60" y="78" width="7" height="7" rx="1"/>
+                <rect x="78" y="78" width="7" height="7" rx="1"/><rect x="98" y="78" width="7" height="7" rx="1"/>
+                <rect x="118" y="78" width="7" height="7" rx="1"/><rect x="138" y="78" width="7" height="7" rx="1"/>
+                <rect x="10" y="88" width="7" height="7" rx="1"/><rect x="30" y="88" width="7" height="7" rx="1"/>
+                <rect x="50" y="88" width="7" height="7" rx="1"/><rect x="70" y="88" width="7" height="7" rx="1"/>
+                <rect x="90" y="88" width="7" height="7" rx="1"/><rect x="108" y="88" width="7" height="7" rx="1"/>
+                <rect x="128" y="88" width="7" height="7" rx="1"/><rect x="143" y="88" width="7" height="7" rx="1"/>
+                <rect x="10" y="98" width="7" height="7" rx="1"/><rect x="20" y="98" width="7" height="7" rx="1"/>
+                <rect x="40" y="98" width="7" height="7" rx="1"/><rect x="58" y="98" width="7" height="7" rx="1"/>
+                <rect x="78" y="98" width="7" height="7" rx="1"/><rect x="98" y="98" width="7" height="7" rx="1"/>
+                <rect x="118" y="98" width="7" height="7" rx="1"/>
+                <rect x="58" y="108" width="7" height="7" rx="1"/><rect x="78" y="108" width="7" height="7" rx="1"/>
+                <rect x="98" y="108" width="7" height="7" rx="1"/><rect x="118" y="108" width="7" height="7" rx="1"/>
+                <rect x="138" y="108" width="7" height="7" rx="1"/>
+                <rect x="58" y="118" width="7" height="7" rx="1"/><rect x="68" y="118" width="7" height="7" rx="1"/>
+                <rect x="88" y="118" width="7" height="7" rx="1"/><rect x="108" y="118" width="7" height="7" rx="1"/>
+                <rect x="128" y="118" width="7" height="7" rx="1"/><rect x="143" y="118" width="7" height="7" rx="1"/>
+                <rect x="58" y="128" width="7" height="7" rx="1"/><rect x="78" y="128" width="7" height="7" rx="1"/>
+                <rect x="98" y="128" width="7" height="7" rx="1"/><rect x="118" y="128" width="7" height="7" rx="1"/>
+                <rect x="58" y="138" width="7" height="7" rx="1"/><rect x="68" y="138" width="7" height="7" rx="1"/>
+                <rect x="88" y="138" width="7" height="7" rx="1"/><rect x="108" y="138" width="7" height="7" rx="1"/>
+                <rect x="128" y="138" width="7" height="7" rx="1"/><rect x="143" y="138" width="7" height="7" rx="1"/>
+                <rect x="58" y="148" width="7" height="7" rx="1"/><rect x="78" y="148" width="7" height="7" rx="1"/>
+                <rect x="98" y="148" width="7" height="7" rx="1"/>
+              </g>
+              <!-- UPI logo center -->
+              <rect x="66" y="66" width="28" height="28" rx="4" fill="#5c3d9e"/>
+              <text x="80" y="83" text-anchor="middle" font-size="9" font-weight="bold" fill="#fff" font-family="sans-serif">UPI</text>
+            </svg>
+          </div>
+          <div class="qr-amount-badge" id="qrAmountBadge">Enter cart total</div>
+          <div class="qr-upi-label" id="qrUpiLabel">Set your UPI ID in Manage Menu → Settings</div>
+        </div>
+        <button id="markPaidBtn" class="btn btn-primary" type="button" style="width:100%" disabled>I have paid ✓</button>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<!-- ══════════════ PAGE: MANAGE MENU ══════════════ -->
+<div id="page-manage" class="page">
+  <div class="container manage-layout">
+    <div>
+      <div class="card">
+        <h1 class="title">Menu CRUD</h1>
+        <div class="muted" style="margin-bottom:20px">Add / edit / delete items with images.</div>
+
+        <form id="menuForm" class="form-grid" autocomplete="off">
+          <input type="hidden" id="editingId" value="">
+          <label class="field">
+            <span>Name</span>
+            <input id="nameInput" type="text" placeholder="e.g. Idly" required maxlength="40">
+          </label>
+          <label class="field">
+            <span>Price (₹)</span>
+            <input id="priceInput" type="number" placeholder="e.g. 40" required min="0" step="0.01">
+          </label>
+          <label class="field field--full">
+            <span>Image (optional)</span>
+            <input id="imageInput" type="file" accept="image/*">
+          </label>
+          <div class="field field--full">
+            <div class="row gap">
+              <button type="submit" id="saveBtn" class="btn btn-primary">Save Item</button>
+              <button type="button" id="resetBtn" class="btn btn-ghost">Reset</button>
+            </div>
+          </div>
+        </form>
+
+        <div class="divider"></div>
+        <div id="previewBox" class="img-preview"><div class="img-preview__empty">No image selected</div></div>
+      </div>
+
+      <div class="card">
+        <h2 class="subtitle">Payment Settings</h2>
+        <div class="muted" style="margin-bottom:16px">Used for QR code generation on billing page.</div>
+        <form id="settingsForm" class="form-grid" autocomplete="off">
+          <label class="field">
+            <span>Restaurant Name</span>
+            <input id="settingsRestaurantName" type="text" placeholder="My Restaurant" maxlength="60">
+          </label>
+          <label class="field">
+            <span>UPI ID</span>
+            <input id="settingsUpiId" type="text" placeholder="name@upi" maxlength="80">
+          </label>
+          <div class="field field--full row gap">
+            <button type="submit" class="btn btn-primary">Save Settings</button>
+            <button type="button" id="settingsResetBtn" class="btn btn-ghost">Reset defaults</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="card manage-list">
+      <div class="section-head">
+        <div>
+          <h2 class="subtitle">Your Menu Items</h2>
+          <div class="muted">Click to edit · Hover for delete</div>
+        </div>
+        <button id="seedDefaultsBtn" class="btn btn-secondary" type="button">Reset defaults</button>
+      </div>
+      <div id="menuAdminGrid" class="menu-admin-grid"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ PAGE: REPORTS ══════════════ -->
+<div id="page-reports" class="page">
+  <div class="container">
+    <div class="card">
+      <div class="section-head">
+        <div>
+          <h1 class="title">Monthly Sales</h1>
+          <div class="muted">Based on paid receipts saved on this device.</div>
+        </div>
+      </div>
+      <div class="row gap wrap" style="margin-bottom:16px">
+        <button id="refreshReportBtn" class="btn btn-secondary" type="button">↻ Refresh</button>
+        <button id="clearReportBtn" class="btn btn-danger" type="button">Clear Receipts</button>
+      </div>
+      <div class="divider"></div>
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Month</th>
+              <th class="right">Total Orders</th>
+              <th class="right">Total Qty</th>
+              <th class="right">Total Revenue</th>
+            </tr>
+          </thead>
+          <tbody id="reportBody"></tbody>
+        </table>
+        <div id="reportEmpty" class="muted" style="display:none;padding:20px 0">No paid receipts found.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- RECEIPT (print only) -->
+<section class="receipt-wrap">
+  <div id="receiptPrintArea" class="receipt">
+    <div class="receipt__head">
+      <div class="receipt__brand" id="receiptRestaurant">Restaurant</div>
+      <div class="receipt__meta" id="receiptMeta">Receipt</div>
+    </div>
+    <div class="receipt__table">
+      <div class="receipt__row receipt__row--head">
+        <div>Item</div><div class="right">Qty</div><div class="right">Amount</div>
+      </div>
+      <div id="receiptItems"></div>
+    </div>
+    <div class="receipt__totals">
+      <div class="receipt__line"><span>Subtotal</span><span class="right" id="receiptSubtotal">0</span></div>
+      <div class="receipt__line receipt__line--strong"><span>Total</span><span class="right" id="receiptTotal">0</span></div>
+    </div>
+    <div class="receipt__footer muted" id="receiptFooter">Thanks for visiting!</div>
+  </div>
+</section>
+
+<script>
+/* ═══════════════════════════════════════════════════════
+   STORAGE
+═══════════════════════════════════════════════════════ */
+const Storage = {
+  get(k, def) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : def; } catch { return def; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+  remove(k) { try { localStorage.removeItem(k); } catch {} }
+};
+
+const DEFAULTS = [
+  { id: 'd1', name: 'Idly',   price: 30, emoji: '🍚' },
+  { id: 'd2', name: 'Puttu',  price: 35, emoji: '🥜' },
+  { id: 'd3', name: 'Poori',  price: 40, emoji: '🫓' },
+  { id: 'd4', name: 'Coffee', price: 20, emoji: '☕' },
+  { id: 'd5', name: 'Dosai',  price: 45, emoji: '🥞' },
+  { id: 'd6', name: 'Vada',   price: 25, emoji: '🍩' },
+];
+
+function getMenu() { return Storage.get('menu_items', null) || DEFAULTS.map(d => ({...d})); }
+function saveMenu(m) { Storage.set('menu_items', m); }
+function getSettings() { return Storage.get('settings', { restaurantName: 'Restaurant', upiId: '' }); }
+function saveSettings(s) { Storage.set('settings', s); }
+function getReceipts() { return Storage.get('receipts', []); }
+function saveReceipts(r) { Storage.set('receipts', r); }
+
+/* ═══════════════════════════════════════════════════════
+   ROUTER
+═══════════════════════════════════════════════════════ */
+let currentPage = 'home';
+function navigate(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.navlink').forEach(a => a.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  document.querySelectorAll(`[data-page="${page}"]`).forEach(a => a.classList.add('active'));
+  currentPage = page;
+  if (page === 'menu') renderMenu();
+  if (page === 'manage') renderManagePage();
+  if (page === 'reports') renderReports();
+  window.scrollTo(0, 0);
+}
+
+document.querySelectorAll('[data-page]').forEach(el => {
+  el.addEventListener('click', e => { e.preventDefault(); navigate(el.dataset.page); });
+});
+
+/* ═══════════════════════════════════════════════════════
+   TOAST
+═══════════════════════════════════════════════════════ */
+let toastTimer;
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+/* ═══════════════════════════════════════════════════════
+   CART
+═══════════════════════════════════════════════════════ */
+let cart = {}; // { id: { item, qty } }
+
+function cartTotal() {
+  return Object.values(cart).reduce((s, e) => s + e.item.price * e.qty, 0);
+}
+function cartTotalQty() {
+  return Object.values(cart).reduce((s, e) => s + e.qty, 0);
+}
+
+function addToCart(item) {
+  if (cart[item.id]) cart[item.id].qty++;
+  else cart[item.id] = { item, qty: 1 };
+  renderCart();
+  toast(`${item.name} added`);
+}
+
+function changeQty(id, delta) {
+  if (!cart[id]) return;
+  cart[id].qty += delta;
+  if (cart[id].qty <= 0) delete cart[id];
+  renderCart();
+}
+
+function clearCart() {
+  cart = {};
+  renderCart();
+}
+
+function renderCart() {
+  const items = Object.values(cart);
+  const total = cartTotal();
+  const qty = cartTotalQty();
+
+  document.getElementById('cartMeta').textContent =
+    items.length ? `${items.length} item type${items.length>1?'s':''} · ${qty} total` : 'Cart is empty';
+
+  const el = document.getElementById('cartItems');
+  el.innerHTML = items.map(({ item, qty }) => `
+    <div class="cart-item">
+      <div class="cart-item__name">${item.name}</div>
+      <div class="cart-item__qty">
+        <button class="qty-btn" onclick="changeQty('${item.id}',-1)">−</button>
+        <span style="font-size:0.9rem;font-weight:600;min-width:20px;text-align:center">${qty}</span>
+        <button class="qty-btn" onclick="changeQty('${item.id}',1)">+</button>
+      </div>
+      <div class="cart-item__amount">${fmtMoney(item.price * qty)}</div>
+    </div>
+  `).join('');
+
+  document.getElementById('cartSubtotal').textContent = total;
+  document.getElementById('cartTotal').textContent = total;
+
+  // Static QR - just update the amount badge
+  const settings = getSettings();
+  const upi = settings.upiId || '';
+  const name = settings.restaurantName || 'Restaurant';
+  const badge = document.getElementById('qrAmountBadge');
+  const label = document.getElementById('qrUpiLabel');
+  if (badge) badge.textContent = total > 0 ? `₹${total} — ${name}` : 'Add items to cart';
+  if (label) label.textContent = upi ? `Pay to: ${upi}` : 'Set your UPI ID in Manage Menu → Settings';
+  document.getElementById('markPaidBtn').disabled = total <= 0;
+
+  // highlight menu items in cart
+  document.querySelectorAll('.menu-item').forEach(el => {
+    el.classList.toggle('in-cart', !!cart[el.dataset.id]);
+  });
+}
+
+document.getElementById('clearCartBtn').addEventListener('click', () => { clearCart(); toast('Cart cleared'); });
+
+document.getElementById('markPaidBtn').addEventListener('click', () => {
+  if (!cartTotalQty()) return;
+  const now = new Date();
+  const receipt = {
+    id: Date.now(),
+    date: now.toISOString(),
+    items: Object.values(cart).map(({ item, qty }) => ({ name: item.name, price: item.price, qty })),
+    total: cartTotal()
+  };
+  const receipts = getReceipts();
+  receipts.push(receipt);
+  saveReceipts(receipts);
+  buildReceiptPrint(receipt);
+  toast('Payment recorded! Printing...');
+  clearCart();
+  setTimeout(() => window.print(), 400);
+});
+
+document.getElementById('printBillBtn').addEventListener('click', () => {
+  if (!cartTotalQty()) { toast('Cart is empty'); return; }
+  const now = new Date();
+  buildReceiptPrint({
+    date: now.toISOString(),
+    items: Object.values(cart).map(({ item, qty }) => ({ name: item.name, price: item.price, qty })),
+    total: cartTotal()
+  });
+  setTimeout(() => window.print(), 200);
+});
+
+function buildReceiptPrint(receipt) {
+  const settings = getSettings();
+  document.getElementById('receiptRestaurant').textContent = settings.restaurantName || 'Restaurant';
+  const d = new Date(receipt.date);
+  document.getElementById('receiptMeta').textContent = d.toLocaleString();
+  document.getElementById('receiptItems').innerHTML = receipt.items.map(it => `
+    <div class="receipt__row">
+      <div>${it.name}</div>
+      <div class="right">${it.qty}</div>
+      <div class="right">₹${it.price * it.qty}</div>
+    </div>
+  `).join('');
+  document.getElementById('receiptSubtotal').textContent = '₹' + receipt.total;
+  document.getElementById('receiptTotal').textContent = '₹' + receipt.total;
+}
+
+/* ═══════════════════════════════════════════════════════
+   MENU PAGE
+═══════════════════════════════════════════════════════ */
+function renderMenu() {
+  const menu = getMenu();
+  const settings = getSettings();
+  document.getElementById('topbarBrand').textContent = '🍽 ' + (settings.restaurantName || 'Restaurant Billing');
+  const grid = document.getElementById('menuGrid');
+  grid.innerHTML = menu.map(item => `
+    <div class="menu-item ${cart[item.id] ? 'in-cart' : ''}" data-id="${item.id}" onclick="addToCart(${JSON.stringify(JSON.stringify(item)).slice(1,-1)})">
+      <div class="menu-item__img">${item.image ? `<img src="${item.image}" alt="${item.name}">` : `<span class="food-emoji">${item.emoji || '🍽'}</span>`}</div>
+      <div class="menu-item__body">
+        <div class="menu-item__name">${item.name}</div>
+        <div class="menu-item__price">₹${item.price}</div>
+      </div>
+    </div>
+  `).join('');
+
+  // re-attach onclick cleanly
+  const animClasses = ['anim-float','anim-wobble','anim-pulse','anim-float','anim-wobble','anim-spin'];
+  grid.querySelectorAll('.menu-item').forEach((el, i) => {
+    const id = el.dataset.id;
+    const item = menu.find(m => m.id === id);
+    el.onclick = () => addToCart(item);
+    const fe = el.querySelector('.food-emoji');
+    if (fe) fe.classList.add(animClasses[i % animClasses.length]);
+  });
+
+  renderCart();
+}
+
+/* ═══════════════════════════════════════════════════════
+   MANAGE MENU
+═══════════════════════════════════════════════════════ */
+function renderManagePage() {
+  renderAdminGrid();
+  // fill settings
+  const s = getSettings();
+  document.getElementById('settingsRestaurantName').value = s.restaurantName || '';
+  document.getElementById('settingsUpiId').value = s.upiId || '';
+}
+
+function renderAdminGrid() {
+  const menu = getMenu();
+  const grid = document.getElementById('menuAdminGrid');
+  grid.innerHTML = menu.map(item => `
+    <div class="admin-item" data-id="${item.id}">
+      <div class="admin-item__img">${item.image ? `<img src="${item.image}" alt="${item.name}">` : `<span class="emoji">${item.emoji || '🍽'}</span>`}</div>
+      <div class="admin-item__body">
+        <div class="admin-item__name">${item.name}</div>
+        <div class="admin-item__price">₹${item.price}</div>
+      </div>
+      <button class="admin-item__del" data-del="${item.id}" title="Delete">✕</button>
+    </div>
+  `).join('');
+
+  grid.querySelectorAll('.admin-item').forEach(el => {
+    el.addEventListener('click', e => {
+      if (e.target.dataset.del) return;
+      const id = el.dataset.id;
+      const item = getMenu().find(m => m.id === id);
+      if (!item) return;
+      loadItemIntoForm(item);
+    });
+  });
+
+  grid.querySelectorAll('[data-del]').forEach(btn => {
+    btn.addEventListener('click', e => {
+      e.stopPropagation();
+      const id = btn.dataset.del;
+      if (!confirm('Delete this item?')) return;
+      const menu = getMenu().filter(m => m.id !== id);
+      saveMenu(menu);
+      renderAdminGrid();
+      toast('Item deleted');
+    });
+  });
+}
+
+function loadItemIntoForm(item) {
+  document.getElementById('editingId').value = item.id;
+  document.getElementById('nameInput').value = item.name;
+  document.getElementById('priceInput').value = item.price;
+  document.getElementById('saveBtn').textContent = 'Update Item';
+  const preview = document.getElementById('previewBox');
+  if (item.image) {
+    preview.innerHTML = `<img src="${item.image}" alt="">`;
+  } else {
+    preview.innerHTML = `<div class="img-preview__empty">${item.emoji || 'No image'}</div>`;
+  }
+}
+
+// Image preview
+document.getElementById('imageInput').addEventListener('change', function () {
+  const file = this.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    document.getElementById('previewBox').innerHTML = `<img src="${e.target.result}" alt="">`;
+  };
+  reader.readAsDataURL(file);
+});
+
+// Save item
+document.getElementById('menuForm').addEventListener('submit', function (e) {
+  e.preventDefault();
+  const id = document.getElementById('editingId').value;
+  const name = document.getElementById('nameInput').value.trim();
+  const price = parseFloat(document.getElementById('priceInput').value);
+  const imageFile = document.getElementById('imageInput').files[0];
+
+  function finalSave(imageData) {
+    const menu = getMenu();
+    if (id) {
+      const idx = menu.findIndex(m => m.id === id);
+      if (idx !== -1) {
+        menu[idx].name = name;
+        menu[idx].price = price;
+        if (imageData) menu[idx].image = imageData;
+      }
+      toast('Item updated');
+    } else {
+      menu.push({ id: Date.now().toString(), name, price, image: imageData || '', emoji: '🍽' });
+      toast('Item added');
+    }
+    saveMenu(menu);
+    resetForm();
+    renderAdminGrid();
+  }
+
+  if (imageFile) {
+    const reader = new FileReader();
+    reader.onload = e => finalSave(e.target.result);
+    reader.readAsDataURL(imageFile);
+  } else {
+    finalSave(null);
+  }
+});
+
+function resetForm() {
+  document.getElementById('editingId').value = '';
+  document.getElementById('nameInput').value = '';
+  document.getElementById('priceInput').value = '';
+  document.getElementById('imageInput').value = '';
+  document.getElementById('saveBtn').textContent = 'Save Item';
+  document.getElementById('previewBox').innerHTML = '<div class="img-preview__empty">No image selected</div>';
+}
+
+document.getElementById('resetBtn').addEventListener('click', resetForm);
+
+document.getElementById('seedDefaultsBtn').addEventListener('click', () => {
+  if (!confirm('Reset to default menu? This will remove your custom items.')) return;
+  saveMenu(DEFAULTS.map(d => ({...d})));
+  renderAdminGrid();
+  toast('Menu reset to defaults');
+});
+
+// Settings form
+document.getElementById('settingsForm').addEventListener('submit', function (e) {
+  e.preventDefault();
+  saveSettings({
+    restaurantName: document.getElementById('settingsRestaurantName').value.trim(),
+    upiId: document.getElementById('settingsUpiId').value.trim()
+  });
+  toast('Settings saved');
+  document.getElementById('topbarBrand').textContent = '🍽 ' + (document.getElementById('settingsRestaurantName').value.trim() || 'Restaurant Billing');
+});
+
+document.getElementById('settingsResetBtn').addEventListener('click', () => {
+  saveSettings({ restaurantName: 'Restaurant', upiId: '' });
+  document.getElementById('settingsRestaurantName').value = 'Restaurant';
+  document.getElementById('settingsUpiId').value = '';
+  toast('Settings reset');
+});
+
+/* ═══════════════════════════════════════════════════════
+   REPORTS
+═══════════════════════════════════════════════════════ */
+function renderReports() {
+  const receipts = getReceipts();
+  const tbody = document.getElementById('reportBody');
+  const empty = document.getElementById('reportEmpty');
+
+  if (!receipts.length) {
+    tbody.innerHTML = '';
+    empty.style.display = '';
+    return;
+  }
+  empty.style.display = 'none';
+
+  // group by month
+  const months = {};
+  receipts.forEach(r => {
+    const d = new Date(r.date);
+    const key = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+    const label = d.toLocaleString('default', { month: 'long', year: 'numeric' });
+    if (!months[key]) months[key] = { label, orders: 0, qty: 0, revenue: 0 };
+    months[key].orders++;
+    months[key].qty += r.items.reduce((s, i) => s + i.qty, 0);
+    months[key].revenue += r.total;
+  });
+
+  tbody.innerHTML = Object.keys(months).sort().reverse().map(k => {
+    const m = months[k];
+    return `<tr>
+      <td>${m.label}</td>
+      <td class="right">${m.orders}</td>
+      <td class="right">${m.qty}</td>
+      <td class="right" style="color:var(--accent);font-weight:600">₹${m.revenue}</td>
+    </tr>`;
+  }).join('');
+}
+
+document.getElementById('refreshReportBtn').addEventListener('click', renderReports);
+document.getElementById('clearReportBtn').addEventListener('click', () => {
+  if (!confirm('Clear all saved receipts? This cannot be undone.')) return;
+  saveReceipts([]);
+  renderReports();
+  toast('Receipts cleared');
+});
+
+/* ═══════════════════════════════════════════════════════
+   HELPERS
+═══════════════════════════════════════════════════════ */
+function fmtMoney(n) { return n.toFixed(2).replace(/\.00$/, ''); }
+
+/* ═══════════════════════════════════════════════════════
+   INIT
+═══════════════════════════════════════════════════════ */
+navigate('home');
+</script>
+</body>
+</html>
